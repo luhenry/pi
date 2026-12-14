@@ -26,10 +26,22 @@ import { checkSocketPaths } from "./local-socket.ts";
 /** Which Pi a command line names: `--pi <name>`, `--dir <path>`, or neither (the default Pi). */
 export type PiChoice = { readonly pi?: string; readonly dir?: string };
 
-/** A path for each kind of a Pi's files. */
-export type PiKinds = {
+/** The kinds of a Pi's files, each in the folder its platform puts that kind (`PiDirs`). */
+export type FileKind = "config" | "data" | "state" | "cache";
+
+/**
+ * Where a Pi keeps its files, by kind, and the shared config folders it reads below its own. `--dir` puts them all in
+ * one directory and reads no shared folder (`inOneDirectory`).
+ */
+export type PiDirs = {
 	/** What a person writes for this Pi: `pi.json` and the plugin root `plugins/`. */
 	readonly config: string;
+	/**
+	 * The config folders every Pi of this machine reads below its own, most specific first: the servers' folder
+	 * (`server/`, beside the Pis' own) and the family folder every Pi tool reads (`~/.config/pi`). Each may hold a plugin
+	 * root; the Pi's own comes first, so a plugin of one name loads from the most specific folder that has it.
+	 */
+	readonly shared: readonly string[];
 	/** The stores, the sign-ins and the sockets: the machine's own, private. */
 	readonly data: string;
 	/** The background server's log, `logs/server.log`. */
@@ -38,21 +50,8 @@ export type PiKinds = {
 	readonly cache: string;
 };
 
-/**
- * Where a Pi keeps its files, by kind, and the shared config folders it reads below its own. `--dir` puts them all in
- * one directory and reads no shared folder (`inOneDirectory`).
- */
-export type PiDirs = PiKinds & {
-	/**
-	 * The config folders every Pi of this machine reads below its own, most specific first: the servers' folder
-	 * (`server/`, beside the Pis' own) and the family folder every Pi tool reads (`~/.config/pi`). Each may hold a plugin
-	 * root; the Pi's own comes first, so a plugin of one name loads from the most specific folder that has it.
-	 */
-	readonly shared: readonly string[];
-};
-
 /** The variable that moves each kind's base directory on Linux and every other POSIX system but macOS. */
-export const XDG_VARIABLES: { readonly [kind in keyof PiKinds]: string } = {
+export const XDG_VARIABLES: { readonly [kind in FileKind]: string } = {
 	config: "XDG_CONFIG_HOME",
 	data: "XDG_DATA_HOME",
 	state: "XDG_STATE_HOME",
@@ -116,7 +115,11 @@ export function piDirsOn(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home
  * folders (`piFoldersOn`, its `docs/paths.md`): the config in the servers' folder, `Server` on Windows and `server`
  * elsewhere (macOS's `~/.config/pi` follows the XDG spelling); the rest in `Pis` on macOS and Windows, `pis` elsewhere.
  */
-export function pisDirsOn(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string): PiKinds {
+export function pisDirsOn(
+	platform: NodeJS.Platform,
+	env: NodeJS.ProcessEnv,
+	home: string,
+): { readonly [kind in FileKind]: string } {
 	const folders = piFoldersOn(platform, env, home);
 	const path = platform === "win32" ? win32 : posix;
 	const titled = platform === "darwin" || platform === "win32" ? "Pis" : "pis";

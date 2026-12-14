@@ -33,9 +33,9 @@ import { callerKey } from "@earendil-works/p4/v1/server";
 import { ids, type ServerError } from "@earendil-works/p4/v1/testing";
 import {
 	DEFAULT_PI,
+	type FileKind,
 	inOneDirectory,
 	type PiDirs,
-	type PiKinds,
 	piDirsOn,
 	pisDirsOn,
 	XDG_VARIABLES,
@@ -70,7 +70,7 @@ export function piDirsIn(home: string, name = DEFAULT_PI): PiDirs {
 }
 
 /** The folders the Pis of a temporary home `home` keep their files in on this platform. */
-export function pisDirsIn(home: string): PiKinds {
+export function pisDirsIn(home: string): { readonly [kind in FileKind]: string } {
 	return pisDirsOn(process.platform, {}, home);
 }
 

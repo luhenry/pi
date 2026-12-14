@@ -19,6 +19,7 @@ import {
 	DEFAULT_PORT,
 	dirsOf,
 	existingDataDir,
+	type FileKind,
 	isPiName,
 	keepConfig,
 	keepPort,
@@ -225,7 +226,7 @@ function pinnedDirs(): PiDirs | undefined {
 	if (text === undefined) return undefined;
 	// A trust boundary: the environment (set by this command's background start).
 	const dirs = JSON.parse(text) as { readonly [kind in keyof PiDirs]?: unknown };
-	const kinds = ["config", "data", "state", "cache"] as const;
+	const kinds: readonly FileKind[] = ["config", "data", "state", "cache"];
 	const absolute = (path: unknown): boolean => typeof path === "string" && isAbsolute(path);
 	const { shared } = dirs;
 	if (kinds.every((kind) => absolute(dirs[kind])) && Array.isArray(shared) && shared.every(absolute))
