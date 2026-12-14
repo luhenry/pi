@@ -18,7 +18,9 @@ lower case on Linux.
 
 | What | macOS | Linux and Android | Windows |
 | --- | --- | --- | --- |
-| A Pi's settings and plugins (`pi.json`, `plugins/`) | `~/.config/pi/pis/<name>` | `$XDG_CONFIG_HOME/pi/pis/<name>` | `%APPDATA%\Pi\Pis\<name>` |
+| Config any Pi tool may read, the config family folder (`plugins/` every Pi loads) | `~/.config/pi` | `$XDG_CONFIG_HOME/pi` | `%APPDATA%\Pi` |
+| Config every Pi reads (`plugins/`) | `~/.config/pi/server` | `$XDG_CONFIG_HOME/pi/server` | `%APPDATA%\Pi\Server` |
+| A Pi's own config (`pi.json`, `plugins/`) | `~/.config/pi/server/<name>` | `$XDG_CONFIG_HOME/pi/server/<name>` | `%APPDATA%\Pi\Server\<name>` |
 | A Pi's data (stores, sign-ins, sockets) | `~/Library/Application Support/Pi/Pis/<name>` | `$XDG_DATA_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\Pis\<name>` |
 | A Pi's state (its log, `logs/server.log`) | `~/Library/Logs/Pi/Pis/<name>` | `$XDG_STATE_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\Logs\Pis\<name>` |
 | A Pi's cache (Node's compile cache) | `~/Library/Caches/Pi/Pis/<name>` | `$XDG_CACHE_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\Cache\Pis\<name>` |
@@ -41,14 +43,24 @@ lower case on Linux.
   test that sets `HOME` moves them all.
 - **One folder.** `p4 --dir <path>` keeps all of a Pi's kinds in that folder (its log in `logs/`, its cache in
   `cache/`), `pi-env --state <dir>` all of pi-env's.
+- **Config folders by reach.** What a person writes lives in the config family folder and is read along a search
+  path, most specific first: a Pi reads its own folder (`server/<name>`), then the servers' folder (`server`), then the
+  family folder; pi-env will read `env`, then the family folder (it reads no config yet). A plugin root may be in each
+  of a Pi's three folders (`plugins/`): every Pi loads them all, and of two plugins with one name the most specific
+  folder's (the other shows as a discovery problem). `pi.json` is read from the Pi's own folder only (its one key,
+  `port`, is the Pi's own); once a key may sit at several levels, the most specific `pi.json` there counts, whole (no
+  merging of keys). `server` holds the Pis' folders
+  beside folders every Pi reads, so `plugins`, `skills` and `prompts` name no Pi. `--dir` reads no shared folder. The
+  config holds no data and no secret: it is the part a person may keep in a dotfiles repository.
 - **The Pis of a machine** are the folders with a Pi's name in the Pis' data folder (`…/Pi/Pis`, `…/pi/pis`). The
   vault's key folders (`.<name>.secrets-key-*`) lie beside a Pi's data folder there.
-- **The `Pis` and `Env` levels** keep each tool's folders apart under the family folder: a Pi may be named `env` or
-  `tools`.
+- **The `Pis`, `Server` and `Env` levels** keep each tool's folders apart under the family folder: a Pi may be named
+  `env` or `tools`.
 - **pi-env deployed over SSH** to another machine goes where that machine's system puts it: pi-env's probe reports
   the remote system, its home and (Windows) `LOCALAPPDATA`, and the column of that system applies. The binary is `pi-env-<content hash>` (`.exe` on Windows) in the Tools folder.
-- **Not in the layout yet:** the coding agent's `~/.pi/agent` and p4's global instructions file `~/.pi/p4/AGENTS.md`
-  (read by p4's prompt plugin) move later, under the same rules.
+- **Not in the layout yet:** the coding agent's `~/.pi/agent` and p4's files for the agents in `~/.pi/p4`
+  (`AGENTS.md`, `mcp.json`, `skills/`, `prompts/`, read on every machine the agents work on) move later, under the same
+  rules: the agents' files to the config family folder.
 - On macOS everything but the settings, logs and caches is one tree, `~/Library/Application Support/Pi/`. Time
   Machine skips `~/Library/Logs` and `~/Library/Caches`.
 

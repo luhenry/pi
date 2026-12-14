@@ -128,6 +128,15 @@ const REFUSED: readonly {
 		},
 		error: /others may write to .*plugins \(mode 777\)/,
 	},
+	...([0, 1] as const).map((level) => ({
+		what: `a shared plugin root others may write to (${level === 0 ? "the servers'" : "the family folder's"})`,
+		setUp: async (dirs: PiDirs) => {
+			const root = join(dirs.shared[level]!, "plugins");
+			await mkdir(root, { recursive: true });
+			await chmod(root, 0o777);
+		},
+		error: /others may write to .*plugins \(mode 777\)/,
+	})),
 	// Astra, review of the platform paths: a plugin root linked to another user's folder passed.
 	{
 		what: "a plugin root of another user's",
@@ -172,8 +181,8 @@ describe("a Pi's directories", () => {
 		assert.deepEqual(dirsOf({ pi: "work" }), piDirsIn(home, "work"));
 	});
 
-	it("are one directory with --dir: its config, data and log there, its cache in cache/", () => {
-		const one = (dir: string) => ({ config: dir, data: dir, state: dir, cache: join(dir, "cache") });
+	it("are one directory with --dir: its config, data and log there, its cache in cache/, no shared config", () => {
+		const one = (dir: string) => ({ config: dir, shared: [], data: dir, state: dir, cache: join(dir, "cache") });
 		assert.deepEqual(dirsOf({ dir: "/somewhere/else" }), one("/somewhere/else"));
 		assert.deepEqual(dirsOf({ dir: "relative" }), one(join(process.cwd(), "relative")));
 	});
@@ -196,7 +205,9 @@ describe("a Pi's directories", () => {
 		await chmod(loose.config, 0o755);
 		const opened = await openPiDirs(loose);
 		assert.deepEqual(opened, loose);
-		for (const dir of Object.values(opened)) assert.equal(await modeOf(dir), 0o700, dir);
+		for (const dir of [opened.config, ...opened.shared, opened.data, opened.state, opened.cache]) {
+			assert.equal(await modeOf(dir), 0o700, dir);
+		}
 	});
 
 	// Review of the platform paths: with --dir the cache is <dir>/cache, a name the owner may use; all of it was removed.
@@ -241,10 +252,11 @@ describe("a Pi's directories", () => {
 });
 
 describe("a Pi", () => {
-	it("is named by lower case letters, digits, - and _, at most 32, and never by a path", () => {
+	it("is named by lower case letters, digits, - and _, at most 32, never by a path or a shared config folder's name", () => {
 		for (const name of ["a", "work", "pi-2", "my_pi", "0", "a".repeat(32)]) assert.ok(isPiName(name), name);
-		for (const name of ["", "A", "a b", "../x", "a/b", ".", "-a", "_a", "a".repeat(33), "ä"]) {
-			assert.ok(!isPiName(name), name);
+		const reserved = ["plugins", "skills", "prompts"];
+		for (const name of ["", "A", "a b", "../x", "a/b", ".", "-a", "_a", "a".repeat(33), "ä", ...reserved]) {
+			assert.ok(!isPiName(name), `${name} names no Pi`);
 		}
 	});
 

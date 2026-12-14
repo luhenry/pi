@@ -29,7 +29,17 @@ import { COMMAND, SUPERVISOR } from "../src/install.ts";
 import { ASK_MS, askServer, exchange, serverSocket, supervisorSocket, takeSocket } from "../src/local-socket.ts";
 import { ThingsStore } from "../src/things/contract.server.ts";
 import { storeWithWriter } from "./store-with-writer.ts";
-import { alive, envWithHome, launchPi, PROBE, piDirsIn, pisDirsIn, startOf, temporaryHome } from "./support.ts";
+import {
+	alive,
+	envWithHome,
+	launchPi,
+	PROBE,
+	piDirsIn,
+	pisDirsIn,
+	startOf,
+	temporaryHome,
+	written,
+} from "./support.ts";
 import { eventually } from "./until.ts";
 
 const run = promisify(execFile);
@@ -358,6 +368,48 @@ describe("the p4 command", { concurrency: true }, () => {
 		}
 	});
 
+	it("loads the plugins of a Pi's own config folder and of the shared ones, a plugin of one name from the most specific", async (t) => {
+		const { home, p4, dataDir } = await homeOf(t);
+		const { config, shared } = piDirsIn(home);
+		const [servers, family] = shared;
+		// A plugin `<folder>` answering `where` to its command `<folder>.where`, in the plugin root of the config folder `dir`.
+		const plugin = (dir: string, folder: string, where: string) =>
+			written(
+				join(dir, "plugins", folder, "server.ts"),
+				`import { contribute, defineFacet, plugin } from "@earendil-works/p4/v1";
+import { ServerCommands } from "@earendil-works/p4/v1/server";
+
+export default defineFacet((host) => {
+	contribute(host, plugin("p4-test-${folder}").id("where"), (self) => {
+		self.contribute(ServerCommands, { name: "${folder}.where", run: async () => "${where}" });
+	});
+});
+`,
+			);
+		for (const [dir, where] of [
+			[config, "own"],
+			[servers!, "servers"],
+			[family!, "family"],
+		] as const) {
+			await plugin(dir, "everywhere", where);
+			if (dir !== config) await plugin(dir, "shared", where);
+			if (dir === family) await plugin(dir, "family", where);
+		}
+		const started = await p4("--port", "0");
+		assert.equal(started.code, 0, started.out);
+		const answers: Record<string, unknown> = {};
+		for (const folder of ["everywhere", "shared", "family"]) {
+			const reply = await askServer(dataDir, { kind: "command", name: `${folder}.where` }, ASK_MS);
+			assert.ok(
+				reply.kind === "answered" && reply.answer.kind === "answer",
+				`${folder}.where unserved: ${JSON.stringify(reply)}`,
+			);
+			answers[folder] = reply.answer.value;
+		}
+		const expected = { everywhere: "own", shared: "servers", family: "family" };
+		assert.deepEqual(answers, expected, "each command answers from the most specific folder holding its plugin");
+	});
+
 	it("lists a Pi that runs also when its config is not where this shell looks", async (t) => {
 		const { p4, configDir } = await homeOf(t);
 		const started = await p4("--port", "0");
@@ -379,22 +431,27 @@ describe("the p4 command", { concurrency: true }, () => {
 		assert.equal((await p4("status", "--json")).code, 2);
 	});
 
-	it("says where a Pi keeps its files, as lines and as JSON, and makes none of them", async (t) => {
+	it("says where a Pi keeps its files, its shared config folders below its own, as lines and as JSON, and makes none of them", async (t) => {
 		const { home, p4 } = await homeOf(t);
-		const work = piDirsIn(home, "work");
-		const all = { ...work, log: serverLog(work.state) };
+		const { config, shared, data, state, cache } = piDirsIn(home, "work");
+		const log = serverLog(state);
 		const json = await p4("paths", "--pi", "work", "--json");
 		assert.equal(json.code, 0, json.out);
-		assert.deepEqual(JSON.parse(json.out), all);
+		assert.deepEqual(JSON.parse(json.out), { config, configs: [config, ...shared], data, state, cache, log });
 		const lines = await p4("paths", "--pi", "work");
-		assert.deepEqual(
-			lines.out.trim().split("\n"),
-			Object.entries(all).map(([kind, path]) => `${kind.padEnd(6)}  ${path}`),
-		);
+		assert.deepEqual(lines.out.trimEnd().split("\n"), [
+			`config  ${config}`,
+			...shared.map((dir) => `        ${dir}`),
+			`data    ${data}`,
+			`state   ${state}`,
+			`cache   ${cache}`,
+			`log     ${log}`,
+		]);
 		const dir = join(home, "one");
 		const one = JSON.parse((await p4("paths", "--dir", dir, "--json")).out) as unknown;
 		assert.deepEqual(one, {
 			config: dir,
+			configs: [dir],
 			data: dir,
 			state: dir,
 			cache: join(dir, "cache"),

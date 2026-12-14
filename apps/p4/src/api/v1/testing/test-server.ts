@@ -189,11 +189,12 @@ function standInServer(
 
 /**
  * A `testPlugin`'s directories in its folder `own`: the state and cache directories apart from the data directory, so
- * a test tells them apart; the config is the data directory's, as with `--dir` (only the base reads it).
+ * a test tells them apart; the config is the data directory's, as with `--dir` (only the base reads it), and no shared
+ * config folder.
  */
 function testDirs(own: string): PiDirs {
 	const data = join(own, "data");
-	return { config: data, data, state: join(own, "state"), cache: join(own, "cache") };
+	return { config: data, shared: [], data, state: join(own, "state"), cache: join(own, "cache") };
 }
 
 /** The base's facets of the server on the test's host (its own and the things layer's), with a runtime whose server does not listen. */
