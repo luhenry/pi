@@ -14,6 +14,7 @@ import {
 import { clampThinkingLevel } from "../models.ts";
 import type {
 	Api,
+	FetchFunction,
 	ImageContent,
 	Model,
 	StopReason,
@@ -24,6 +25,7 @@ import type {
 	Tool,
 	TranscriptContext,
 } from "../types.ts";
+import { headersToRecord } from "../utils/headers.ts";
 import { retryProviderRequest } from "../utils/provider-retry.ts";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.ts";
 import { collapseSystemMessages, withoutInitialSystemMessage } from "../utils/transcript.ts";
@@ -608,6 +610,28 @@ export function mapStopReason(reason: FinishReason): StopReason {
 	}
 }
 
+/** The fetch given to the Google GenAI SDK, and the last HTTP response it returned. */
+export interface GoogleResponseRecorder {
+	fetch: FetchFunction;
+	last?: Response;
+}
+
+/**
+ * Wrap the fetch given to the Google GenAI SDK so the adapter sees the HTTP
+ * response of a successful request: `generateContentStream` resolves to a
+ * stream of chunks and exposes neither the status nor the response.
+ */
+export function recordGoogleResponses(fetch: FetchFunction = globalThis.fetch): GoogleResponseRecorder {
+	const recorder: GoogleResponseRecorder = {
+		fetch: async (input, init) => {
+			const response = await fetch(input, init);
+			recorder.last = response;
+			return response;
+		},
+	};
+	return recorder;
+}
+
 /**
  * Run a Google GenAI SDK request with the shared provider retry policy
  * (408/409/429/5xx with backoff, honoring retry-after), mirroring how the
@@ -616,15 +640,18 @@ export function mapStopReason(reason: FinishReason): StopReason {
  * `headers` property, and retryProviderRequest only retries errors that carry
  * both, so normalize the error by adding the missing `headers` before
  * rethrowing. Failed attempts reach `onResponse` with their status and no
- * headers.
+ * headers. The successful attempt reaches `onResponse` with the status and
+ * headers of the response `recorder` saw.
  */
-export function retryGoogleRequest<T>(
+export async function retryGoogleRequest<T>(
 	request: () => Promise<T>,
 	model: Model<Api>,
 	options?: Pick<StreamOptions, "maxRetries" | "maxRetryDelayMs" | "signal" | "onResponse">,
+	recorder?: GoogleResponseRecorder,
 ): Promise<T> {
-	return retryProviderRequest(
+	const result = await retryProviderRequest(
 		async () => {
+			if (recorder) recorder.last = undefined;
 			try {
 				return await request();
 			} catch (error) {
@@ -641,4 +668,9 @@ export function retryGoogleRequest<T>(
 			onErrorResponse: (errorResponse) => options?.onResponse?.(errorResponse, model),
 		},
 	);
+	const response = recorder?.last;
+	if (response) {
+		await options?.onResponse?.({ status: response.status, headers: headersToRecord(response.headers) }, model);
+	}
+	return result;
 }

@@ -39,6 +39,7 @@ import {
 	getGoogleBudget,
 	isThinkingPart,
 	mapStopReason,
+	recordGoogleResponses,
 	resolveGoogleFunctionCallingMode,
 	resolveGoogleThinkingLevel,
 	retainThoughtSignature,
@@ -96,9 +97,10 @@ export const stream: StreamFunction<"google-vertex", GoogleVertexOptions> = (
 
 		try {
 			const apiKey = resolveApiKey(options);
+			const responses = recordGoogleResponses(options?.fetch);
 			// Create the client using either a Vertex API key, if provided, or ADC with project and location
 			const client = apiKey
-				? createClientWithApiKey(model, apiKey, options?.headers, options?.identity, options?.fetch)
+				? createClientWithApiKey(model, apiKey, options?.headers, options?.identity, responses.fetch)
 				: createClient(
 						model,
 						resolveProject(options),
@@ -106,7 +108,7 @@ export const stream: StreamFunction<"google-vertex", GoogleVertexOptions> = (
 						options?.headers,
 						options?.env,
 						options?.identity,
-						options?.fetch,
+						responses.fetch,
 					);
 			let params = buildParams(model, normalizedContext, options);
 			const nextParams = await options?.onPayload?.(params, model);
@@ -117,6 +119,7 @@ export const stream: StreamFunction<"google-vertex", GoogleVertexOptions> = (
 				() => client.models.generateContentStream(params),
 				model,
 				options,
+				responses,
 			);
 
 			stream.push({ type: "start", partial: output });

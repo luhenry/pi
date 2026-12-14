@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { retryGoogleRequest } from "../src/api/google-shared.ts";
+import { recordGoogleResponses, retryGoogleRequest } from "../src/api/google-shared.ts";
 import { getModel } from "../src/compat.ts";
 import type { ProviderResponse } from "../src/types.ts";
 
@@ -51,5 +51,34 @@ describe("google request retries", () => {
 			retryGoogleRequest(request, model, { onResponse: (response) => void responses.push(response) }),
 		).rejects.toThrow("got status: 429");
 		expect(responses).toEqual([{ status: 429, headers: {} }]);
+	});
+
+	it("reports the successful response to onResponse with its headers", async () => {
+		vi.useFakeTimers();
+		const responses: ProviderResponse[] = [];
+		const recorder = recordGoogleResponses(
+			async () => new Response("", { status: 200, headers: { "x-request-id": "req-2" } }),
+		);
+		const request = vi
+			.fn<() => Promise<string>>()
+			.mockRejectedValueOnce(googleApiError(429))
+			.mockImplementation(async () => {
+				await recorder.fetch("http://example.invalid");
+				return "ok";
+			});
+
+		const result = retryGoogleRequest(
+			request,
+			model,
+			{ maxRetries: 1, onResponse: (response) => void responses.push(response) },
+			recorder,
+		);
+		await vi.advanceTimersByTimeAsync(500);
+
+		await expect(result).resolves.toBe("ok");
+		expect(responses).toEqual([
+			{ status: 429, headers: {} },
+			{ status: 200, headers: expect.objectContaining({ "x-request-id": "req-2" }) },
+		]);
 	});
 });

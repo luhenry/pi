@@ -36,6 +36,7 @@ import {
 	getGoogleBudget,
 	isThinkingPart,
 	mapStopReason,
+	recordGoogleResponses,
 	resolveGoogleFunctionCallingMode,
 	resolveGoogleThinkingLevel,
 	retainThoughtSignature,
@@ -91,7 +92,8 @@ export const stream: StreamFunction<"google-generative-ai", GoogleOptions> = (
 			if (!apiKey) {
 				throw new Error(`No API key for provider: ${model.provider}`);
 			}
-			const client = createClient(model, apiKey, options?.headers, options?.identity, options?.fetch);
+			const responses = recordGoogleResponses(options?.fetch);
+			const client = createClient(model, apiKey, options?.headers, options?.identity, responses.fetch);
 			let params = buildParams(model, normalizedContext, options);
 			const nextParams = await options?.onPayload?.(params, model);
 			if (nextParams !== undefined) {
@@ -101,6 +103,7 @@ export const stream: StreamFunction<"google-generative-ai", GoogleOptions> = (
 				() => client.models.generateContentStream(params),
 				model,
 				options,
+				responses,
 			);
 
 			stream.push({ type: "start", partial: output });

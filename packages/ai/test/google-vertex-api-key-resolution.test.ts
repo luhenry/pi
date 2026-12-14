@@ -157,7 +157,7 @@ describe("google-vertex api key resolution", () => {
 
 		expect(googleGenAiMock.constructorCalls).toHaveLength(1);
 		expect(googleGenAiMock.constructorCalls[0]?.httpOptions).toEqual({
-			fetch: globalThis.fetch,
+			fetch: expect.any(Function),
 			headers: { "User-Agent": PI_USER_AGENT },
 		});
 	});
@@ -173,7 +173,7 @@ describe("google-vertex api key resolution", () => {
 
 		expect(googleGenAiMock.constructorCalls).toHaveLength(1);
 		expect(googleGenAiMock.constructorCalls[0]?.httpOptions).toEqual({
-			fetch: globalThis.fetch,
+			fetch: expect.any(Function),
 			headers: { "User-Agent": "custom-agent" },
 		});
 	});
