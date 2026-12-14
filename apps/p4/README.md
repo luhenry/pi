@@ -36,8 +36,8 @@ its default is `~/.config`, `~/.local/share`, `~/.local/state` or `~/.cache`. On
 started from Finder does not see a shell's variables, and the command and the Mac app must find a Pi in one place).
 Every Pi also loads the plugins of two shared config folders: `~/.config/pi/server/plugins` (every Pi's) and
 `~/.config/pi/plugins` (the family folder's, which every Pi tool may read); of plugins with one name in several, the
-one in the most specific folder loads (the Pi's own, then the servers', then the family folder's) and the others show
-as problems on the Plugins page. `server/` holds the Pis' folders beside its `plugins/`, so `plugins`, `skills` and
+one in the most specific folder loads (the Pi's own, then the servers', then the family folder's) and the others are
+left out, not listed as problems (one with a built-in plugin's name still is). `server/` holds the Pis' folders beside its `plugins/`, so `plugins`, `skills` and
 `prompts` name no Pi. `--dir <path>` keeps all of a Pi in one directory (its log in `logs/`, its cache in `cache/`)
 and reads no shared folder. An agent's tools on this
 device are told to leave the data and state directories alone; the config is not hidden, so an agent can work on your

@@ -18,6 +18,7 @@ import { BaseCodeChanges, codeOf } from "../src/base-code-changes.ts";
 import { ObservedPlugins } from "../src/observed-plugins.ts";
 import { PluginFailures } from "../src/plugin-failures.ts";
 import { recording } from "./observer.ts";
+import { written } from "./support.ts";
 import { eventually } from "./until.ts";
 
 let root: string;
@@ -112,6 +113,52 @@ describe("the observed plugins component", () => {
 			(dirty) => dirty.includes(ids.pluginPath("alpha")),
 		);
 		attached?.detach();
+	});
+});
+
+describe("the observed plugins component over a Pi's plugin roots", () => {
+	it("leaves out a copy a more specific config folder's plugin of its name shadows, never one a built-in's shadows", async (t) => {
+		const top = await realpath(await mkdtemp(join(tmpdir(), "p4-shadowed-")));
+		t.after(() => rm(top, { recursive: true, force: true }));
+		// The built-ins (required), then a Pi's own config folder's plugin root and a shared one, as `bin.ts` lists them.
+		const [builtIns, own, shared] = ["built-ins", "own", "shared"].map((name) => join(top, name));
+		await written(join(builtIns!, "core.server.ts"), "export const core = 1;\n");
+		for (const root of [own!, shared!]) {
+			await written(join(root, "alpha.server.ts"), "export const alpha = 1;\n");
+			await written(join(root, "delta", "server.ts"), "export const delta = 1;\n");
+		}
+		await written(join(own!, "core.server.ts"), "export const core = 2;\n");
+		const observed = new ObservedPlugins(
+			createPlugins(
+				{
+					roots: [
+						{ path: builtIns!, required: true },
+						{ path: own!, required: false },
+						{ path: shared!, required: false },
+					],
+					kinds: { server: { platform: "node", hostPackages: [] } },
+					onError: () => {},
+				},
+				context,
+			),
+			new PluginFailures(),
+		);
+		t.after(() => observed.close());
+		await observed.scripts("server", context);
+		const { plugins: rows, problems } = observed.discoveryRows.value;
+		assert.deepEqual(
+			rows.map(({ plugin, root }) => [plugin, root]),
+			[
+				["alpha", own],
+				["core", builtIns],
+				["delta", own],
+			],
+		);
+		assert.deepEqual(
+			problems.map(({ path }) => path),
+			[join(own!, "core.server.ts")],
+			"only the copy of a built-in's name is a problem",
+		);
 	});
 });
 

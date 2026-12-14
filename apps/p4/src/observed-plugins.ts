@@ -2,7 +2,7 @@
 // Chord's web surface): Chord's `Plugins`, called through, and seen after each call. Chord replaces its `discovery`
 // with a new object at every discovery (every build discovers again, a first use builds); after each call returns, a
 // new one is turned into `ControlPlugins`' rows, published only when a row changed, so an apply that found the same
-// plugins publishes nothing. No polling: a discovery happens only inside a call, and every call passes here. The page's
+// plugins publishes nothing; a copy of a plugin a more specific config folder's shadows is no problem row. No polling: a discovery happens only inside a call, and every call passes here. The page's
 // first set of web scripts tells its failed builds (`PluginFailures.webStarted`). Its base files are the ones whose
 // code changed (`BaseCodeChanges`): each base record is hashed as code too, beside Chord's record and never waited
 // for (a file still being hashed counts as changed), and the files Chord names (the marks' `base`, an apply's
@@ -11,13 +11,16 @@
 // record is hashed; a file Chord names already is not published again when its bytes change once more, so a code
 // edit after an edit that changed no code shows at the next apply.
 
+import { relative, sep } from "node:path";
 import type { Context } from "@earendil-works/chord/context";
 import type {
 	AppliedChanges,
 	BaseInputs,
 	Built,
 	Discovery,
+	DiscoveryProblem,
 	HostPackages,
+	Plugin,
 	PluginScript,
 	PluginSource,
 	Plugins,
@@ -218,7 +221,10 @@ export class ObservedPlugins implements Plugins {
 /** The facet kind the page's scripts are. */
 const WEB_KIND = "web";
 
-/** `discovery` as rows: each plugin (its root and facet kinds, sorted) and each problem. */
+/**
+ * `discovery` as rows: each plugin (its root and facet kinds, sorted) and each problem, but a copy of a plugin a more
+ * specific config folder's copy shadows (`shadowed`).
+ */
 function rowsOf(discovery: Discovery): DiscoveryRows {
 	return {
 		plugins: discovery.plugins.map(({ name, root, facets }) => ({
@@ -227,8 +233,24 @@ function rowsOf(discovery: Discovery): DiscoveryRows {
 			root,
 			facets: Object.keys(facets).sort(),
 		})),
-		problems: discovery.problems.map(({ path, root, error }) => ({ path, root, error })),
+		problems: discovery.problems
+			.filter((problem) => !shadowed(problem, discovery.plugins))
+			.map(({ path, root, error }) => ({ path, root, error })),
 	};
+}
+
+/**
+ * Whether `problem` is a plugin of a Pi's config folders that a plugin of its name in another of them shadows: those
+ * roots (none required) come most specific first, and Chord takes a name from the first root that has it (`bin.ts`),
+ * so the copy left out is chosen, not wrong. A plugin of a required root (a built-in) shadows nothing: a plugin of the
+ * person's with a built-in's name stays a problem. The name is the path in the root: a folder's, or a single-file
+ * plugin's stem (its problem names its facet file, `<name>.<kind>.<ext>` at the root's top).
+ */
+function shadowed(problem: DiscoveryProblem, plugins: readonly Plugin[]): boolean {
+	if (problem.required) return false;
+	const at = relative(problem.root, problem.path).split(sep).join("/");
+	const name = !at.includes("/") && at.includes(".") ? at.slice(0, at.indexOf(".")) : at;
+	return plugins.some((plugin) => plugin.name === name && !plugin.required && plugin.root !== problem.root);
 }
 
 /** Whether `a` and `b` hold the same rows in the same order, compared by `same`. */

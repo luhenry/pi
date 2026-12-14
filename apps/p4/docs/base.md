@@ -51,11 +51,13 @@ The route to workers (`admitRoute`) lets the server in, never a worker, and a pe
   (`piDirsOn`: Apple's folders on macOS, the XDG base directories elsewhere; the config in `pi/server/<name>`, the rest
   in `pi/pis/<name>`), or one directory with `--dir`. Below its own config a Pi reads the shared config folders
   (`PiDirs.shared`: `pi/server`, then `pi`), whose plugin roots follow its own among the server's roots, so a plugin of
-  one name loads from the most specific folder (Chord's discovery takes the first root's). `--dir` reads no shared
-  folder. The layout is shared by every Pi tool and stated once in pi-env's `docs/paths.md`; its fixture
-  `docs/platform-paths.json` pins `piDirsOn` (`test/files.test.ts`). On macOS no variable is read: the Mac app,
-  started from Finder, would not see them. The supervisor's server opens the real paths the command resolved
-  (`P4_PI_DIRS`), also after a crash. Pis of the earlier layout (`~/.pi/p4/<name>`) are moved by hand (README).
+  one name loads from the most specific folder (Chord's discovery takes the first root's); the copies it leaves out
+  are no problem on the Plugins page (`observed-plugins.ts`), unless a built-in's name left them out. `--dir` reads
+  no shared folder. The layout is shared by
+  every Pi tool and stated once in pi-env's `docs/paths.md`; its fixture `docs/platform-paths.json` pins `piDirsOn`
+  (`test/files.test.ts`). On macOS no variable is read: the Mac app, started from Finder, would not see them. The
+  supervisor's server opens the real paths the command resolved (`P4_PI_DIRS`), also after a crash. Pis of the earlier
+  layout (`~/.pi/p4/<name>`) are moved by hand (README).
 - **Private directories:** every open makes each 0700 (files 0600) and refuses the home directory, a root, another
   user's, a parent others may change, and for the data directory a path too long for its sockets even through a short
   link (`checkSocketPaths`). The config directory, the shared config folders and their plugin roots hold code the server runs: one other users may

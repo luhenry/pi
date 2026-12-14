@@ -45,11 +45,12 @@ lower case on Linux.
   `cache/`), `pi-env --state <dir>` all of pi-env's.
 - **Config folders by reach.** What a person writes lives in the config family folder and is read along a search
   path, most specific first: a Pi reads its own folder (`server/<name>`), then the servers' folder (`server`), then the
-  family folder; pi-env will read `env`, then the family folder (it reads no config yet). A plugin root may be in each
-  of a Pi's three folders (`plugins/`): every Pi loads them all, and of two plugins with one name the most specific
-  folder's (the other shows as a discovery problem). `pi.json` is read from the Pi's own folder only (its one key,
-  `port`, is the Pi's own); once a key may sit at several levels, the most specific `pi.json` there counts, whole (no
-  merging of keys). `server` holds the Pis' folders
+  family folder; pi-env will read `env`, then the family folder (it reads no config yet). Folders of entries combine
+  across the levels, an entry of one name taken from the most specific level that has it, as a whole file is: a
+  plugin root may be in each of a Pi's three folders (`plugins/`), and every Pi loads them all, of two plugins with one
+  name the most specific folder's (the other left out, no problem); the agents' `skills/` and `prompts/` will follow
+  the same rule. `pi.json` is read from the Pi's own folder only (its one key, `port`, is the Pi's own); once a key may
+  sit at several levels, the most specific `pi.json` there counts, whole (no merging of keys). `server` holds the Pis' folders
   beside folders every Pi reads, so `plugins`, `skills` and `prompts` name no Pi. `--dir` reads no shared folder. The
   config holds no data and no secret: it is the part a person may keep in a dotfiles repository.
 - **The Pis of a machine** are the folders with a Pi's name in the Pis' data folder (`…/Pi/Pis`, `…/pi/pis`). The

@@ -1197,6 +1197,22 @@ const MUTATIONS: readonly Mutation[] = [
 		fails: "plugins names no Pi",
 	},
 	{
+		rule: "a copy a more specific config folder's plugin of its name shadows is no problem",
+		file: "src/observed-plugins.ts",
+		find: ".filter((problem) => !shadowed(problem, discovery.plugins))",
+		replace: "",
+		tests: ["test/observed-plugins.test.ts"],
+		fails: "only the copy of a built-in's name is a problem",
+	},
+	{
+		rule: "a built-in shadows nothing: a plugin with its name stays a problem",
+		file: "src/observed-plugins.ts",
+		find: "plugin.name === name && !plugin.required && plugin.root !== problem.root",
+		replace: "plugin.name === name && plugin.root !== problem.root",
+		tests: ["test/observed-plugins.test.ts"],
+		fails: "only the copy of a built-in's name is a problem",
+	},
+	{
 		rule: "ERNDL-1538: a supervised server opens the directories its start resolved, also after a crash",
 		file: "src/bin.ts",
 		find: "env: { ...process.env, [PINNED_DIRS]: JSON.stringify(dirs) },",
