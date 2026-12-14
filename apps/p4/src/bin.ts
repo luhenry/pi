@@ -57,8 +57,8 @@ A Pi (--pi <name>; without it the Pi named "default") keeps its files where this
 in ~/Library (Application Support/Pi/Pis/<name>, Logs/Pi/Pis/<name>, Caches/Pi/Pis/<name>); on Linux its config in
 pi/server/<name> of XDG_CONFIG_HOME, the rest in pi/pis/<name> of XDG_DATA_HOME, XDG_STATE_HOME and XDG_CACHE_HOME
 (by default ~/.config, ~/.local/share, ~/.local/state, ~/.cache). Every Pi also loads the plugins of
-~/.config/pi/server/plugins and ~/.config/pi/plugins; of two with one name, the most specific folder's. p4 paths says
-where. --dir keeps all of a Pi in one directory and reads no shared folder.
+~/.config/pi/plugins; of two with one name, its own. p4 paths says where. --dir keeps all of a Pi in one directory and
+reads no shared folder.
 
 Commands:
   (none)     Start the Pi's server in the background unless it runs; print its port and, with a sign-in plugin, an
@@ -69,7 +69,7 @@ Commands:
   restart    Stop, then start in the background
   apply      Build the plugins changed since the server started or last applied, and roll them out to it and its workers
   list       The Pis on this machine and their state
-  paths      Where the Pi keeps its files: config (its own, then the shared folders it reads), data, state (its log),
+  paths      Where the Pi keeps its files: config (its own, then the shared folder it reads), data, state (its log),
              cache
   restore    Make a new Pi from a backup and start it, as plain p4 does (its port and the restored owner's sign-in
              link). Without --from it starts the new Pi and asks: a folder on this computer, your Radius account
@@ -262,8 +262,8 @@ async function serve(resolved: PiDirs, port: number | undefined): Promise<void> 
 			roots: [
 				// A release's own plugins change only by an upgrade, which restarts: installed; a checkout passes nothing.
 				INSTALLED ? { path: PLUGINS, required: true, installed: true } : { path: PLUGINS, required: true },
-				// The Pi's own plugin root, then the shared ones, most specific first: Chord takes a plugin of one name from
-				// the first root that has it, so the Pi's own shadows the servers', and those the family folder's.
+				// The Pi's own plugin root, then the shared one: Chord takes a plugin of one name from the first root that has
+				// it, so the Pi's own shadows the family folder's.
 				...[dirs.config, ...dirs.shared].map((dir) => ({ path: join(dir, "plugins"), required: false })),
 			],
 			// A checkout's bases are recorded for an apply's answer (this script is the server's own code); a release's not.

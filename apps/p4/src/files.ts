@@ -37,9 +37,9 @@ export type PiDirs = {
 	/** What a person writes for this Pi: `pi.json` and the plugin root `plugins/`. */
 	readonly config: string;
 	/**
-	 * The config folders every Pi of this machine reads below its own, most specific first: the servers' folder
-	 * (`server/`, beside the Pis' own) and the family folder every Pi tool reads (`~/.config/pi`). Each may hold a plugin
-	 * root; the Pi's own comes first, so a plugin of one name loads from the most specific folder that has it.
+	 * The config folders every Pi of this machine reads below its own: the family folder every Pi tool may read
+	 * (`~/.config/pi`). Each may hold a plugin root; the Pi's own comes first, so a plugin of one name loads from the
+	 * most specific folder that has it.
 	 */
 	readonly shared: readonly string[];
 	/** The stores, the sign-ins and the sockets: the machine's own, private. */
@@ -64,15 +64,9 @@ export const DEFAULT_PI = "default";
 /** The default Pi's port (p2 keeps 8788). Every other Pi takes a free one at its first start and keeps it. */
 export const DEFAULT_PORT = 8799;
 
-/**
- * The names no Pi takes: the servers' config folder holds the Pis' folders beside folders every Pi reads, the plugin
- * root `plugins` now, `skills` and `prompts` for the agents' files that move there next (`docs/paths.md` in pi-env).
- */
-const RESERVED_NAMES: ReadonlySet<string> = new Set(["plugins", "skills", "prompts"]);
-
-/** Whether `name` can name a Pi: lower case letters, digits, `-` and `_`, at most 32, and no reserved name. */
+/** Whether `name` can name a Pi: lower case letters, digits, `-` and `_`, at most 32. */
 export function isPiName(name: string): boolean {
-	return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(name) && !RESERVED_NAMES.has(name);
+	return /^[a-z0-9][a-z0-9_-]{0,31}$/.test(name);
 }
 
 /** The directories of the Pi `choice` names on this machine (`piDirsOn`), or the one directory of `--dir`. */
@@ -96,14 +90,14 @@ export function inOneDirectory(dir: string): PiDirs {
 
 /**
  * The directories of the Pi named `name` on `platform` for the user whose home is `home`: `<pisDirsOn>/<name>`, and the
- * shared config folders below its own: the servers' folder, then the family folder (`piFoldersOn`).
+ * shared config folder below its own: the family folder (`piFoldersOn`).
  */
 export function piDirsOn(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home: string, name: string): PiDirs {
 	const folders = pisDirsOn(platform, env, home);
 	const path = platform === "win32" ? win32 : posix;
 	return {
 		config: path.join(folders.config, name),
-		shared: [folders.config, piFoldersOn(platform, env, home).config],
+		shared: [piFoldersOn(platform, env, home).config],
 		data: path.join(folders.data, name),
 		state: path.join(folders.state, name),
 		cache: path.join(folders.cache, name),
@@ -112,8 +106,8 @@ export function piDirsOn(platform: NodeJS.Platform, env: NodeJS.ProcessEnv, home
 
 /**
  * The folders the Pis on `platform` keep their files in, by kind, for the user whose home is `home`, in pi-env's family
- * folders (`piFoldersOn`, its `docs/paths.md`): the config in the servers' folder, `Server` on Windows and `server`
- * elsewhere (macOS's `~/.config/pi` follows the XDG spelling); the rest in `Pis` on macOS and Windows, `pis` elsewhere.
+ * folders (`piFoldersOn`, its `docs/paths.md`): the config in the servers' folder, which holds the Pis' folders alone,
+ * `Server` on Windows and `server` elsewhere (macOS's `~/.config/pi` follows the XDG spelling); the rest in `Pis` on macOS and Windows, `pis` elsewhere.
  */
 export function pisDirsOn(
 	platform: NodeJS.Platform,

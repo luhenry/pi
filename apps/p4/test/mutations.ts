@@ -1165,7 +1165,7 @@ const MUTATIONS: readonly Mutation[] = [
 		fails: "an unreadable config is an error, not none",
 	},
 	{
-		rule: "a Pi's plugin roots: its own config folder's first, then the servers', then the family folder's",
+		rule: "a Pi's plugin roots: its own config folder's first, then the family folder's",
 		file: "src/bin.ts",
 		find: "...[dirs.config, ...dirs.shared].map(",
 		replace: "...[...dirs.shared].reverse().concat(dirs.config).map(",
@@ -1178,7 +1178,7 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "...[dirs.config, ...dirs.shared].map(",
 		replace: "...[dirs.config].map(",
 		tests: ["test/command.test.ts"],
-		fails: "shared.where unserved",
+		fails: "family.where unserved",
 	},
 	{
 		rule: "the shared config folders are checked as a Pi's own config folder",
@@ -1186,15 +1186,7 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "shared: await openedEach(dirs.shared, openCodeDir),",
 		replace: "shared: dirs.shared,",
 		tests: ["test/files.test.ts"],
-		fails: "(the servers') is refused",
-	},
-	{
-		rule: "the names of folders every Pi reads beside the Pis' config folders name no Pi",
-		file: "src/files.ts",
-		find: " && !RESERVED_NAMES.has(name)",
-		replace: "",
-		tests: ["test/files.test.ts"],
-		fails: "plugins names no Pi",
+		fails: "the family folder's plugin root others may write to is refused",
 	},
 	{
 		rule: "a copy a more specific config folder's plugin of its name shadows is no problem",

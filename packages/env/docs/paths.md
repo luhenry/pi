@@ -19,7 +19,6 @@ lower case on Linux.
 | What | macOS | Linux and Android | Windows |
 | --- | --- | --- | --- |
 | Config any Pi tool may read, the config family folder (`plugins/` every Pi loads) | `~/.config/pi` | `$XDG_CONFIG_HOME/pi` | `%APPDATA%\Pi` |
-| Config every Pi reads (`plugins/`) | `~/.config/pi/server` | `$XDG_CONFIG_HOME/pi/server` | `%APPDATA%\Pi\Server` |
 | A Pi's own config (`pi.json`, `plugins/`) | `~/.config/pi/server/<name>` | `$XDG_CONFIG_HOME/pi/server/<name>` | `%APPDATA%\Pi\Server\<name>` |
 | A Pi's data (stores, sign-ins, sockets) | `~/Library/Application Support/Pi/Pis/<name>` | `$XDG_DATA_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\Pis\<name>` |
 | A Pi's state (its log, `logs/server.log`) | `~/Library/Logs/Pi/Pis/<name>` | `$XDG_STATE_HOME/pi/pis/<name>` | `%LOCALAPPDATA%\Pi\Logs\Pis\<name>` |
@@ -43,16 +42,15 @@ lower case on Linux.
   test that sets `HOME` moves them all.
 - **One folder.** `p4 --dir <path>` keeps all of a Pi's kinds in that folder (its log in `logs/`, its cache in
   `cache/`), `pi-env --state <dir>` all of pi-env's.
-- **Config folders by reach.** What a person writes lives in the config family folder and is read along a search
-  path, most specific first: a Pi reads its own folder (`server/<name>`), then the servers' folder (`server`), then the
-  family folder; pi-env will read `env`, then the family folder (it reads no config yet). Folders of entries combine
-  across the levels, an entry of one name taken from the most specific level that has it, as a whole file is: a
-  plugin root may be in each of a Pi's three folders (`plugins/`), and every Pi loads them all, of two plugins with one
-  name the most specific folder's (the other left out, no problem); the agents' `skills/` and `prompts/` will follow
-  the same rule. `pi.json` is read from the Pi's own folder only (its one key, `port`, is the Pi's own); once a key may
-  sit at several levels, the most specific `pi.json` there counts, whole (no merging of keys). `server` holds the Pis' folders
-  beside folders every Pi reads, so `plugins`, `skills` and `prompts` name no Pi. `--dir` reads no shared folder. The
-  config holds no data and no secret: it is the part a person may keep in a dotfiles repository.
+- **Config folders by reach.** What a person writes lives in the config family folder. What every Pi reads is at
+  its top (`plugins/`; the agents' `AGENTS.md`, `skills/`, `prompts/` and `mcp.json` move there next); what one tool
+  reads alone is in that tool's folder: a Pi's own in `server/<name>`, pi-env's in `env` (it reads none yet). `server`
+  holds the Pis' folders alone. A Pi reads its own folder, then the family folder; pi-env will read `env`, then the
+  family folder. Folders of entries combine, an entry of one name taken from the most specific folder that has it, as
+  a whole file is: every Pi loads the plugins of both plugin roots, of two with one name its own (the other left out,
+  no problem). `pi.json` is read from the Pi's own folder only (its one key, `port`, is the Pi's own); once a key may
+  sit at several levels, the most specific `pi.json` counts, whole (no merging of keys). `--dir` reads no shared
+  folder. The config holds no data and no secret: it is the part a person may keep in a dotfiles repository.
 - **The Pis of a machine** are the folders with a Pi's name in the Pis' data folder (`…/Pi/Pis`, `…/pi/pis`). The
   vault's key folders (`.<name>.secrets-key-*`) lie beside a Pi's data folder there.
 - **The `Pis`, `Server` and `Env` levels** keep each tool's folders apart under the family folder: a Pi may be named

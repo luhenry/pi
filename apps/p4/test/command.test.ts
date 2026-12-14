@@ -368,10 +368,10 @@ describe("the p4 command", { concurrency: true }, () => {
 		}
 	});
 
-	it("loads the plugins of a Pi's own config folder and of the shared ones, a plugin of one name from the most specific", async (t) => {
+	it("loads the plugins of a Pi's own config folder and of the shared one, a plugin of one name from its own", async (t) => {
 		const { home, p4, dataDir } = await homeOf(t);
 		const { config, shared } = piDirsIn(home);
-		const [servers, family] = shared;
+		const [family] = shared;
 		// A plugin `<folder>` answering `where` to its command `<folder>.where`, in the plugin root of the config folder `dir`.
 		const plugin = (dir: string, folder: string, where: string) =>
 			written(
@@ -386,19 +386,13 @@ export default defineFacet((host) => {
 });
 `,
 			);
-		for (const [dir, where] of [
-			[config, "own"],
-			[servers!, "servers"],
-			[family!, "family"],
-		] as const) {
-			await plugin(dir, "everywhere", where);
-			if (dir !== config) await plugin(dir, "shared", where);
-			if (dir === family) await plugin(dir, "family", where);
-		}
+		await plugin(config, "both", "own");
+		await plugin(family!, "both", "family");
+		await plugin(family!, "family", "family");
 		const started = await p4("--port", "0");
 		assert.equal(started.code, 0, started.out);
 		const answers: Record<string, unknown> = {};
-		for (const folder of ["everywhere", "shared", "family"]) {
+		for (const folder of ["both", "family"]) {
 			const reply = await askServer(dataDir, { kind: "command", name: `${folder}.where` }, ASK_MS);
 			assert.ok(
 				reply.kind === "answered" && reply.answer.kind === "answer",
@@ -406,7 +400,7 @@ export default defineFacet((host) => {
 			);
 			answers[folder] = reply.answer.value;
 		}
-		const expected = { everywhere: "own", shared: "servers", family: "family" };
+		const expected = { both: "own", family: "family" };
 		assert.deepEqual(answers, expected, "each command answers from the most specific folder holding its plugin");
 	});
 

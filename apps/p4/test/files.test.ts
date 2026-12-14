@@ -128,15 +128,15 @@ const REFUSED: readonly {
 		},
 		error: /others may write to .*plugins \(mode 777\)/,
 	},
-	...([0, 1] as const).map((level) => ({
-		what: `a shared plugin root others may write to (${level === 0 ? "the servers'" : "the family folder's"})`,
-		setUp: async (dirs: PiDirs) => {
-			const root = join(dirs.shared[level]!, "plugins");
+	{
+		what: "the family folder's plugin root others may write to",
+		setUp: async (dirs) => {
+			const root = join(dirs.shared[0]!, "plugins");
 			await mkdir(root, { recursive: true });
 			await chmod(root, 0o777);
 		},
 		error: /others may write to .*plugins \(mode 777\)/,
-	})),
+	},
 	// Astra, review of the platform paths: a plugin root linked to another user's folder passed.
 	{
 		what: "a plugin root of another user's",
@@ -252,11 +252,10 @@ describe("a Pi's directories", () => {
 });
 
 describe("a Pi", () => {
-	it("is named by lower case letters, digits, - and _, at most 32, never by a path or a shared config folder's name", () => {
+	it("is named by lower case letters, digits, - and _, at most 32, and never by a path", () => {
 		for (const name of ["a", "work", "pi-2", "my_pi", "0", "a".repeat(32)]) assert.ok(isPiName(name), name);
-		const reserved = ["plugins", "skills", "prompts"];
-		for (const name of ["", "A", "a b", "../x", "a/b", ".", "-a", "_a", "a".repeat(33), "ä", ...reserved]) {
-			assert.ok(!isPiName(name), `${name} names no Pi`);
+		for (const name of ["", "A", "a b", "../x", "a/b", ".", "-a", "_a", "a".repeat(33), "ä"]) {
+			assert.ok(!isPiName(name), name);
 		}
 	});
 

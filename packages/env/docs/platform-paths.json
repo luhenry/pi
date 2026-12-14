@@ -17,7 +17,6 @@
 				"pi": {
 					"config": "/Users/ada/.config/pi/server/work",
 					"shared": [
-						"/Users/ada/.config/pi/server",
 						"/Users/ada/.config/pi"
 					],
 					"data": "/Users/ada/Library/Application Support/Pi/Pis/work",
@@ -42,7 +41,6 @@
 				"pi": {
 					"config": "/home/ada/.config/pi/server/default",
 					"shared": [
-						"/home/ada/.config/pi/server",
 						"/home/ada/.config/pi"
 					],
 					"data": "/home/ada/.local/share/pi/pis/default",
@@ -72,7 +70,6 @@
 				"pi": {
 					"config": "/srv/ada/config/pi/server/work",
 					"shared": [
-						"/srv/ada/config/pi/server",
 						"/srv/ada/config/pi"
 					],
 					"data": "/srv/ada/share/pi/pis/work",
@@ -102,7 +99,6 @@
 				"pi": {
 					"config": "/home/ada/.config/pi/server/default",
 					"shared": [
-						"/home/ada/.config/pi/server",
 						"/home/ada/.config/pi"
 					],
 					"data": "/home/ada/.local/share/pi/pis/default",
@@ -129,7 +125,6 @@
 				"pi": {
 					"config": "/data/data/com.termux/files/home/.config/pi/server/default",
 					"shared": [
-						"/data/data/com.termux/files/home/.config/pi/server",
 						"/data/data/com.termux/files/home/.config/pi"
 					],
 					"data": "/data/data/com.termux/files/usr/share/pi/pis/default",
@@ -158,7 +153,6 @@
 				"pi": {
 					"config": "D:\\Profiles\\ada\\Roaming\\Pi\\Server\\work",
 					"shared": [
-						"D:\\Profiles\\ada\\Roaming\\Pi\\Server",
 						"D:\\Profiles\\ada\\Roaming\\Pi"
 					],
 					"data": "D:\\Profiles\\ada\\Local\\Pi\\Pis\\work",
@@ -185,7 +179,6 @@
 				"pi": {
 					"config": "C:\\Users\\ada\\AppData\\Roaming\\Pi\\Server\\default",
 					"shared": [
-						"C:\\Users\\ada\\AppData\\Roaming\\Pi\\Server",
 						"C:\\Users\\ada\\AppData\\Roaming\\Pi"
 					],
 					"data": "C:\\Users\\ada\\AppData\\Local\\Pi\\Pis\\default",

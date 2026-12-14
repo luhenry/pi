@@ -34,14 +34,12 @@ of file where its system puts it (the layout every Pi tool shares:
 On Linux (and every other POSIX system but macOS) an `XDG_*` variable that is an absolute path moves its kind; unset,
 its default is `~/.config`, `~/.local/share`, `~/.local/state` or `~/.cache`. On macOS no variable is read (an app
 started from Finder does not see a shell's variables, and the command and the Mac app must find a Pi in one place).
-Every Pi also loads the plugins of two shared config folders: `~/.config/pi/server/plugins` (every Pi's) and
-`~/.config/pi/plugins` (the family folder's, which every Pi tool may read); of plugins with one name in several, the
-one in the most specific folder loads (the Pi's own, then the servers', then the family folder's) and the others are
-left out, not listed as problems (one with a built-in plugin's name still is). `server/` holds the Pis' folders beside its `plugins/`, so `plugins`, `skills` and
-`prompts` name no Pi. `--dir <path>` keeps all of a Pi in one directory (its log in `logs/`, its cache in `cache/`)
-and reads no shared folder. An agent's tools on this
-device are told to leave the data and state directories alone; the config is not hidden, so an agent can work on your
-plugins (with `--dir` it is in the data directory, so hidden too).
+Every Pi also loads the plugins of `~/.config/pi/plugins` (the config family folder, which every Pi tool may read);
+of two plugins with one name, the Pi's own loads and the other is left out, not listed as a problem (one with a
+built-in plugin's name still is). `--dir <path>` keeps all of a Pi in one directory (its log in `logs/`, its cache
+in `cache/`) and reads no shared folder. An agent's tools on this device are told to leave the data and state
+directories alone; the config is not hidden, so an agent can work on your plugins (with `--dir` it is in the data
+directory, so hidden too).
 
 Every directory of a Pi is made private at each start and refused when its parent is not the owner's or root's, or
 writable by every user without the sticky bit (only that parent is checked, no ancestor above it: ERNDL-1059). A config

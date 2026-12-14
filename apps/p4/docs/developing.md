@@ -36,7 +36,7 @@ agent's restart need it. `p4dev server --pi dev` runs it in the foreground inste
 `p4dev paths --pi dev`'s `log` (`~/Library/Logs/Pi/Pis/dev/logs/server.log` on macOS,
 `~/.local/state/pi/pis/dev/logs/server.log` on Linux). Plugins of your own go in `~/.config/pi/server/dev/plugins/`
 (the Pi's plugin root, one folder or repository each, [plugins.md](plugins.md) §1); those in
-`~/.config/pi/server/plugins/` or `~/.config/pi/plugins/` every Pi loads, the Pi's own winning a name they share.
+`~/.config/pi/plugins/` every Pi loads, the Pi's own winning a name they share.
 
 Open the owner link, then make the place the agent works in: in the coding app, **+ New** → **Project**, its Folder
 **This device** and `~/pi`. Its sessions work in the checkout with the coding tools (read, write, edit, bash), and
