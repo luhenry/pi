@@ -70,7 +70,7 @@ export function piDirsIn(home: string, name = DEFAULT_PI): PiDirs {
 }
 
 /** The folders the Pis of a temporary home `home` keep their files in on this platform. */
-export function pisDirsIn(home: string): { readonly [kind in FileKind]: string } {
+export function pisDirsIn(home: string): Readonly<Record<FileKind, string>> {
 	return pisDirsOn(process.platform, {}, home);
 }
 

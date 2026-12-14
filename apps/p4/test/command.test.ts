@@ -370,8 +370,7 @@ describe("the p4 command", { concurrency: true }, () => {
 
 	it("loads the plugins of a Pi's own config folder and of the shared one, a plugin of one name from its own", async (t) => {
 		const { home, p4, dataDir } = await homeOf(t);
-		const { config, shared } = piDirsIn(home);
-		const [family] = shared;
+		const { config, shared: family } = piDirsIn(home);
 		// A plugin `<folder>` answering `where` to its command `<folder>.where`, in the plugin root of the config folder `dir`.
 		const plugin = (dir: string, folder: string, where: string) =>
 			written(
@@ -402,6 +401,31 @@ export default defineFacet((host) => {
 		}
 		const expected = { both: "own", family: "family" };
 		assert.deepEqual(answers, expected, "each command answers from the most specific folder holding its plugin");
+		// The Pi's own copy gone, an apply loads the family folder's in its place.
+		await rm(join(config, "plugins", "both"), { recursive: true });
+		const applied = await p4("apply");
+		assert.equal(applied.code, 0, applied.out);
+		const after = await askServer(dataDir, { kind: "command", name: "both.where" }, ASK_MS);
+		assert.deepEqual(after, { kind: "answered", answer: { kind: "answer", value: "family" } });
+	});
+
+	// Astra, review of the config paths: under umask 000 the server made the shared plugin root 0777, and every other
+	// Pi's start then refused it.
+	it("makes a missing plugin root private, whatever the umask", async (t) => {
+		const { home, p4, env } = await homeOf(t);
+		const started = await run(
+			"/bin/sh",
+			["-c", 'umask 000; exec "$0" "$@"', process.execPath, ...COMMAND, "--port", "0"],
+			{
+				env,
+				timeout: 60_000,
+			},
+		);
+		assert.match(started.stdout, /port \d+/);
+		const { shared } = piDirsIn(home);
+		assert.equal((await stat(join(shared!, "plugins"))).mode & 0o777, 0o700, "the made plugin root is private");
+		assert.equal((await p4("--pi", "other", "--port", "0")).code, 0, "another Pi starts beside it");
+		await p4("stop", "--pi", "other");
 	});
 
 	it("lists a Pi that runs also when its config is not where this shell looks", async (t) => {
@@ -425,27 +449,22 @@ export default defineFacet((host) => {
 		assert.equal((await p4("status", "--json")).code, 2);
 	});
 
-	it("says where a Pi keeps its files, its shared config folders below its own, as lines and as JSON, and makes none of them", async (t) => {
+	it("says where a Pi keeps its files and its shared config folder, as lines and as JSON, and makes none of them", async (t) => {
 		const { home, p4 } = await homeOf(t);
-		const { config, shared, data, state, cache } = piDirsIn(home, "work");
-		const log = serverLog(state);
+		const work = piDirsIn(home, "work");
+		const all = { ...work, log: serverLog(work.state) };
 		const json = await p4("paths", "--pi", "work", "--json");
 		assert.equal(json.code, 0, json.out);
-		assert.deepEqual(JSON.parse(json.out), { config, configs: [config, ...shared], data, state, cache, log });
+		assert.deepEqual(JSON.parse(json.out), all);
 		const lines = await p4("paths", "--pi", "work");
-		assert.deepEqual(lines.out.trimEnd().split("\n"), [
-			`config  ${config}`,
-			...shared.map((dir) => `        ${dir}`),
-			`data    ${data}`,
-			`state   ${state}`,
-			`cache   ${cache}`,
-			`log     ${log}`,
-		]);
+		assert.deepEqual(
+			lines.out.trim().split("\n"),
+			Object.entries(all).map(([kind, path]) => `${kind.padEnd(6)}  ${path}`),
+		);
 		const dir = join(home, "one");
 		const one = JSON.parse((await p4("paths", "--dir", dir, "--json")).out) as unknown;
 		assert.deepEqual(one, {
 			config: dir,
-			configs: [dir],
 			data: dir,
 			state: dir,
 			cache: join(dir, "cache"),

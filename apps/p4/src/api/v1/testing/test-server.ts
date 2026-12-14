@@ -194,7 +194,7 @@ function standInServer(
  */
 function testDirs(own: string): PiDirs {
 	const data = join(own, "data");
-	return { config: data, shared: [], data, state: join(own, "state"), cache: join(own, "cache") };
+	return { config: data, shared: undefined, data, state: join(own, "state"), cache: join(own, "cache") };
 }
 
 /** The base's facets of the server on the test's host (its own and the things layer's), with a runtime whose server does not listen. */

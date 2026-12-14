@@ -43,13 +43,13 @@ lower case on Linux.
 - **One folder.** `p4 --dir <path>` keeps all of a Pi's kinds in that folder (its log in `logs/`, its cache in
   `cache/`), `pi-env --state <dir>` all of pi-env's.
 - **Config folders by reach.** What a person writes lives in the config family folder. What every Pi reads is at
-  its top (`plugins/`; the agents' `AGENTS.md`, `skills/`, `prompts/` and `mcp.json` move there next); what one tool
-  reads alone is in that tool's folder: a Pi's own in `server/<name>`, pi-env's in `env` (it reads none yet). `server`
-  holds the Pis' folders alone. A Pi reads its own folder, then the family folder; pi-env will read `env`, then the
-  family folder. Folders of entries combine, an entry of one name taken from the most specific folder that has it, as
-  a whole file is: every Pi loads the plugins of both plugin roots, of two with one name its own (the other left out,
-  no problem). `pi.json` is read from the Pi's own folder only (its one key, `port`, is the Pi's own); once a key may
-  sit at several levels, the most specific `pi.json` counts, whole (no merging of keys). `--dir` reads no shared
+  its top (`plugins/`; the agents' `AGENTS.md`, `skills/`, `prompts/` and `mcp.json`, planned); what one tool reads
+  alone is in that tool's folder: a Pi's own in `server/<name>`, pi-env's in `env` (planned: it reads no config).
+  `server` holds the Pis' folders alone. A Pi reads its own folder, then the family folder. Folders of entries
+  combine, an entry of one name taken from the most specific folder that has it, as a whole file is: every Pi loads
+  the plugins of both plugin roots, of two with one name its own. `pi.json` is read from the Pi's own folder only (its
+  one key, `port`, is the Pi's own); a key at several levels would take the most specific `pi.json`, whole (planned,
+  with the first such key). `--dir` reads no shared
   folder. The config holds no data and no secret: it is the part a person may keep in a dotfiles repository.
 - **The Pis of a machine** are the folders with a Pi's name in the Pis' data folder (`…/Pi/Pis`, `…/pi/pis`). The
   vault's key folders (`.<name>.secrets-key-*`) lie beside a Pi's data folder there.

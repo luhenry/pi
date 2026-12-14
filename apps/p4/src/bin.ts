@@ -56,9 +56,9 @@ A Pi (--pi <name>; without it the Pi named "default") keeps its files where this
 (pi.json, plugins/), its data, its log and its cache. On macOS its config is in ~/.config/pi/server/<name>, the rest
 in ~/Library (Application Support/Pi/Pis/<name>, Logs/Pi/Pis/<name>, Caches/Pi/Pis/<name>); on Linux its config in
 pi/server/<name> of XDG_CONFIG_HOME, the rest in pi/pis/<name> of XDG_DATA_HOME, XDG_STATE_HOME and XDG_CACHE_HOME
-(by default ~/.config, ~/.local/share, ~/.local/state, ~/.cache). Every Pi also loads the plugins of
-~/.config/pi/plugins; of two with one name, its own. p4 paths says where. --dir keeps all of a Pi in one directory and
-reads no shared folder.
+(by default ~/.config, ~/.local/share, ~/.local/state, ~/.cache). Every Pi also loads the plugins of plugins/ in the
+config's family folder (~/.config/pi on macOS, pi of XDG_CONFIG_HOME on Linux); of two with one name, its own. p4
+paths says where. --dir keeps all of a Pi in one directory and reads no shared folder.
 
 Commands:
   (none)     Start the Pi's server in the background unless it runs; print its port and, with a sign-in plugin, an
@@ -69,8 +69,7 @@ Commands:
   restart    Stop, then start in the background
   apply      Build the plugins changed since the server started or last applied, and roll them out to it and its workers
   list       The Pis on this machine and their state
-  paths      Where the Pi keeps its files: config (its own, then the shared folder it reads), data, state (its log),
-             cache
+  paths      Where the Pi keeps its files: config, the shared config folder it reads, data, state (its log), cache
   restore    Make a new Pi from a backup and start it, as plain p4 does (its port and the restored owner's sign-in
              link). Without --from it starts the new Pi and asks: a folder on this computer, your Radius account
              (--radius: without asking; signs this Pi in to Radius, printing a code to approve, when it isn't), or a
@@ -228,9 +227,9 @@ function pinnedDirs(): PiDirs | undefined {
 	const dirs = JSON.parse(text) as { readonly [kind in keyof PiDirs]?: unknown };
 	const kinds: readonly FileKind[] = ["config", "data", "state", "cache"];
 	const absolute = (path: unknown): boolean => typeof path === "string" && isAbsolute(path);
-	const { shared } = dirs;
-	if (kinds.every((kind) => absolute(dirs[kind])) && Array.isArray(shared) && shared.every(absolute))
+	if (kinds.every((kind) => absolute(dirs[kind])) && (dirs.shared === undefined || absolute(dirs.shared))) {
 		return dirs as PiDirs;
+	}
 	throw new Error(`p4: ${PINNED_DIRS} names no directories of a Pi`);
 }
 
@@ -264,7 +263,8 @@ async function serve(resolved: PiDirs, port: number | undefined): Promise<void> 
 				INSTALLED ? { path: PLUGINS, required: true, installed: true } : { path: PLUGINS, required: true },
 				// The Pi's own plugin root, then the shared one: Chord takes a plugin of one name from the first root that has
 				// it, so the Pi's own shadows the family folder's.
-				...[dirs.config, ...dirs.shared].map((dir) => ({ path: join(dir, "plugins"), required: false })),
+				{ path: join(dirs.config, "plugins"), required: false },
+				...(dirs.shared === undefined ? [] : [{ path: join(dirs.shared, "plugins"), required: false }]),
 			],
 			// A checkout's bases are recorded for an apply's answer (this script is the server's own code); a release's not.
 			bases: INSTALLED ? { kind: "installed" } : { kind: "recorded", bootstrap: import.meta.filename },
@@ -488,26 +488,15 @@ async function apply(path: string): Promise<void> {
 }
 
 /**
- * Prints where the Pi with the directories `dirs` keeps its files, by kind, and its log file: one per line, the shared
- * config folders on lines of their own below its config; or one JSON object (`json`), whose `configs` are every config
- * folder the Pi reads, its own first. Makes and checks nothing: a Pi that never started has its paths too.
+ * Prints where the Pi with the directories `dirs` keeps its files, by kind, its shared config folder (none with `--dir`)
+ * and its log file: one per line, or one JSON object (`json`). Makes and checks nothing: a Pi that never started has
+ * its paths too.
  */
 function paths(dirs: PiDirs, json: boolean): void {
-	const { config, shared, data, state, cache } = dirs;
-	const log = serverLog(state);
-	if (json) {
-		console.log(JSON.stringify({ config, configs: [config, ...shared], data, state, cache, log }));
-		return;
-	}
-	const rows: readonly (readonly [string, string])[] = [
-		["config", config],
-		...shared.map((dir) => ["", dir] as const),
-		["data", data],
-		["state", state],
-		["cache", cache],
-		["log", log],
-	];
-	for (const [kind, path] of rows) console.log(`${kind.padEnd(6)}  ${path}`);
+	const all = { ...dirs, log: serverLog(dirs.state) };
+	if (json) console.log(JSON.stringify(all));
+	else
+		for (const [kind, path] of Object.entries(all)) if (path !== undefined) console.log(`${kind.padEnd(6)}  ${path}`);
 }
 
 /**

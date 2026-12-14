@@ -16,9 +16,7 @@
 				"pis": "/Users/ada/Library/Application Support/Pi/Pis",
 				"pi": {
 					"config": "/Users/ada/.config/pi/server/work",
-					"shared": [
-						"/Users/ada/.config/pi"
-					],
+					"shared": "/Users/ada/.config/pi",
 					"data": "/Users/ada/Library/Application Support/Pi/Pis/work",
 					"state": "/Users/ada/Library/Logs/Pi/Pis/work",
 					"cache": "/Users/ada/Library/Caches/Pi/Pis/work"
@@ -40,9 +38,7 @@
 				"pis": "/home/ada/.local/share/pi/pis",
 				"pi": {
 					"config": "/home/ada/.config/pi/server/default",
-					"shared": [
-						"/home/ada/.config/pi"
-					],
+					"shared": "/home/ada/.config/pi",
 					"data": "/home/ada/.local/share/pi/pis/default",
 					"state": "/home/ada/.local/state/pi/pis/default",
 					"cache": "/home/ada/.cache/pi/pis/default"
@@ -69,9 +65,7 @@
 				"pis": "/srv/ada/share/pi/pis",
 				"pi": {
 					"config": "/srv/ada/config/pi/server/work",
-					"shared": [
-						"/srv/ada/config/pi"
-					],
+					"shared": "/srv/ada/config/pi",
 					"data": "/srv/ada/share/pi/pis/work",
 					"state": "/srv/ada/state/pi/pis/work",
 					"cache": "/srv/ada/cache/pi/pis/work"
@@ -98,9 +92,7 @@
 				"pis": "/home/ada/.local/share/pi/pis",
 				"pi": {
 					"config": "/home/ada/.config/pi/server/default",
-					"shared": [
-						"/home/ada/.config/pi"
-					],
+					"shared": "/home/ada/.config/pi",
 					"data": "/home/ada/.local/share/pi/pis/default",
 					"state": "/home/ada/.local/state/pi/pis/default",
 					"cache": "/home/ada/.cache/pi/pis/default"
@@ -116,17 +108,13 @@
 			"name": "Android: as Linux",
 			"platform": "android",
 			"home": "/data/data/com.termux/files/home",
-			"env": {
-				"XDG_DATA_HOME": "/data/data/com.termux/files/usr/share"
-			},
+			"env": { "XDG_DATA_HOME": "/data/data/com.termux/files/usr/share" },
 			"pi": "default",
 			"expect": {
 				"pis": "/data/data/com.termux/files/usr/share/pi/pis",
 				"pi": {
 					"config": "/data/data/com.termux/files/home/.config/pi/server/default",
-					"shared": [
-						"/data/data/com.termux/files/home/.config/pi"
-					],
+					"shared": "/data/data/com.termux/files/home/.config/pi",
 					"data": "/data/data/com.termux/files/usr/share/pi/pis/default",
 					"state": "/data/data/com.termux/files/home/.local/state/pi/pis/default",
 					"cache": "/data/data/com.termux/files/home/.cache/pi/pis/default"
@@ -152,9 +140,7 @@
 				"pis": "D:\\Profiles\\ada\\Local\\Pi\\Pis",
 				"pi": {
 					"config": "D:\\Profiles\\ada\\Roaming\\Pi\\Server\\work",
-					"shared": [
-						"D:\\Profiles\\ada\\Roaming\\Pi"
-					],
+					"shared": "D:\\Profiles\\ada\\Roaming\\Pi",
 					"data": "D:\\Profiles\\ada\\Local\\Pi\\Pis\\work",
 					"state": "D:\\Profiles\\ada\\Local\\Pi\\Logs\\Pis\\work",
 					"cache": "D:\\Profiles\\ada\\Local\\Pi\\Cache\\Pis\\work"
@@ -170,17 +156,13 @@
 			"name": "Windows: without the variables, their defaults under the home",
 			"platform": "win32",
 			"home": "C:\\Users\\ada",
-			"env": {
-				"APPDATA": "Roaming"
-			},
+			"env": { "APPDATA": "Roaming" },
 			"pi": "default",
 			"expect": {
 				"pis": "C:\\Users\\ada\\AppData\\Local\\Pi\\Pis",
 				"pi": {
 					"config": "C:\\Users\\ada\\AppData\\Roaming\\Pi\\Server\\default",
-					"shared": [
-						"C:\\Users\\ada\\AppData\\Roaming\\Pi"
-					],
+					"shared": "C:\\Users\\ada\\AppData\\Roaming\\Pi",
 					"data": "C:\\Users\\ada\\AppData\\Local\\Pi\\Pis\\default",
 					"state": "C:\\Users\\ada\\AppData\\Local\\Pi\\Logs\\Pis\\default",
 					"cache": "C:\\Users\\ada\\AppData\\Local\\Pi\\Cache\\Pis\\default"
@@ -205,9 +187,7 @@
 		{
 			"name": "Linux: in XDG_RUNTIME_DIR",
 			"platform": "linux",
-			"env": {
-				"XDG_RUNTIME_DIR": "/run/user/1000"
-			},
+			"env": { "XDG_RUNTIME_DIR": "/run/user/1000" },
 			"data": "/home/ada/.local/share/pi/pis/work",
 			"link": "/run/user/1000/pi/70eff02f5d04ff8b"
 		},

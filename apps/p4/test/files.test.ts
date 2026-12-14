@@ -128,10 +128,21 @@ const REFUSED: readonly {
 		},
 		error: /others may write to .*plugins \(mode 777\)/,
 	},
+	// Astra, review of the config paths: a refused family folder had the Pi's own config made and made private below it.
+	{
+		what: "a family folder others may write to, before anything is made or changed below it",
+		setUp: async (dirs) => {
+			await mkdir(dirs.shared!, { recursive: true });
+			await chmod(dirs.shared!, 0o777);
+		},
+		error: /others may write to .* \(mode 777\), which holds code p4 runs/,
+		left: async (dirs) =>
+			assert.equal(existsSync(dirs.config), false, "nothing is made below a refused family folder"),
+	},
 	{
 		what: "the family folder's plugin root others may write to",
 		setUp: async (dirs) => {
-			const root = join(dirs.shared[0]!, "plugins");
+			const root = join(dirs.shared!, "plugins");
 			await mkdir(root, { recursive: true });
 			await chmod(root, 0o777);
 		},
@@ -182,7 +193,13 @@ describe("a Pi's directories", () => {
 	});
 
 	it("are one directory with --dir: its config, data and log there, its cache in cache/, no shared config", () => {
-		const one = (dir: string) => ({ config: dir, shared: [], data: dir, state: dir, cache: join(dir, "cache") });
+		const one = (dir: string) => ({
+			config: dir,
+			shared: undefined,
+			data: dir,
+			state: dir,
+			cache: join(dir, "cache"),
+		});
 		assert.deepEqual(dirsOf({ dir: "/somewhere/else" }), one("/somewhere/else"));
 		assert.deepEqual(dirsOf({ dir: "relative" }), one(join(process.cwd(), "relative")));
 	});
@@ -205,9 +222,7 @@ describe("a Pi's directories", () => {
 		await chmod(loose.config, 0o755);
 		const opened = await openPiDirs(loose);
 		assert.deepEqual(opened, loose);
-		for (const dir of [opened.config, ...opened.shared, opened.data, opened.state, opened.cache]) {
-			assert.equal(await modeOf(dir), 0o700, dir);
-		}
+		for (const dir of Object.values(opened)) assert.equal(await modeOf(dir!), 0o700, dir);
 	});
 
 	// Review of the platform paths: with --dir the cache is <dir>/cache, a name the owner may use; all of it was removed.
